@@ -14,7 +14,7 @@ button{font:700 14px Vazirmatn,sans-serif;color:#f7f1e6;background:linear-gradie
 #hud{position:fixed;inset:env(safe-area-inset-top,0) 0 auto 0;padding:16px 18px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:4;text-shadow:0 2px 8px #000}
 .hud-card{background:linear-gradient(135deg,rgba(8,17,23,.9),rgba(17,26,32,.72));border:1px solid var(--line);border-radius:13px;padding:10px 14px;min-width:145px;backdrop-filter:blur(8px);box-shadow:0 8px 25px #0005;font-size:12px;line-height:2}
 .hud-brand{font-size:11px;letter-spacing:2px;color:#d9c49b;direction:ltr;text-align:left;padding-top:6px}
-#status{color:#d8b779}#batteryTrack{width:82px;height:5px;background:#ffffff20;border-radius:8px;display:inline-block;vertical-align:middle;margin-right:5px;overflow:hidden}#batteryFill{height:100%;width:100%;background:#d9b879;display:block;transition:width .2s}
+#status{color:#d8b779}#batteryTrack,#staminaTrack{width:82px;height:5px;background:#ffffff20;border-radius:8px;display:inline-block;vertical-align:middle;margin-right:5px;overflow:hidden}#batteryFill,#staminaFill{height:100%;width:100%;background:#d9b879;display:block;transition:width .2s}#staminaFill{background:#83b6a1}
 #objective{position:fixed;top:104px;left:50%;transform:translateX(-50%);z-index:4;padding:8px 14px;border:1px solid #d8b77940;border-radius:30px;background:#071018b8;color:#e8dfce;font-size:12px;white-space:nowrap;pointer-events:none;backdrop-filter:blur(8px)}
 #toast{position:fixed;top:155px;left:50%;transform:translate(-50%,-8px);z-index:8;padding:9px 16px;border-radius:10px;background:#111b22ee;border:1px solid var(--line);font-size:12px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}#toast.show{opacity:1;transform:translate(-50%,0)}
 #help{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:4;background:#071018c9;border:1px solid #ffffff20;border-radius:9px;padding:7px 13px;color:#c5cdd0;font-size:11px;white-space:nowrap;pointer-events:none}
@@ -38,7 +38,7 @@ h1{font-size:clamp(34px,8vw,58px);line-height:1.2;margin:9px 0 13px;color:#e1c38
 </head>
 <body>
 <div id="hud">
- <div class="hud-card"><div>فیوزها <b id="fuses">۰ / ۳</b></div><div>وضعیت <b id="status">جست‌وجو</b></div><div>چراغ‌قوه <span id="batteryTrack"><i id="batteryFill"></i></span></div></div>
+ <div class="hud-card"><div>فیوزها <b id="fuses">۰ / ۳</b></div><div>وضعیت <b id="status">جست‌وجو</b></div><div>چراغ‌قوه <span id="batteryTrack"><i id="batteryFill"></i></span></div><div>انرژی <span id="staminaTrack"><i id="staminaFill"></i></span></div></div>
  <div class="hud-brand">MABESHER<br>THE BASEMENT</div>
 </div>
 <div id="objective">هدف: سه فیوز را پیدا کن؛ سپس به دروازه خروج برس.</div>
@@ -65,7 +65,7 @@ h1{font-size:clamp(34px,8vw,58px);line-height:1.2;margin:9px 0 13px;color:#e1c38
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 const $ = (id)=>document.getElementById(id);
-const state={mode:'menu',fuses:0,flashOn:true,battery:100,muted:false,shake:false,elapsed:0,stepTimer:0,toastTimer:0,keys:Object.create(null),yaw:0,pitch:0};
+const state={mode:'menu',fuses:0,flashOn:true,battery:100,stamina:100,muted:false,shake:false,elapsed:0,stepTimer:0,toastTimer:0,keys:Object.create(null),yaw:0,pitch:0};
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x080e13);
 scene.fog=new THREE.FogExp2(0x080e13,.023);
@@ -218,17 +218,18 @@ function showPanel(title,body,buttonText,action){
  $('panelAction').onclick=action;$('panelMenu').onclick=()=>{state.mode='menu';location.reload()};
 }
 function setMode(mode){state.mode=mode;$('screen').style.display=mode==='playing'?'none':'grid'}
-function pauseGame(){if(state.mode!=='playing')return;state.mode='paused';showPanel('بازی متوقف شد','نفس بگیر. وقتی آماده بودی ادامه بده.','ادامه بازی',()=>{setMode('playing');if(audio&&audio.state==='suspended')audio.resume()})}
+function pauseGame(){if(state.mode!=='playing')return;if(document.pointerLockElement)document.exitPointerLock?.();state.mode='paused';showPanel('بازی متوقف شد','نفس بگیر. وقتی آماده بودی ادامه بده.','ادامه بازی',()=>{setMode('playing');if(audio&&audio.state==='suspended')audio.resume()})}
 function finish(win){
  if(state.mode!=='playing')return;
+ if(document.pointerLockElement)document.exitPointerLock?.();
  state.mode=win?'won':'lost';sfx(win?'win':'caught');
  showPanel(win?'خروج موفق':'نگهبان پیدایت کرد',win?'هر سه فیوز را پیدا کردی و راه خروج را باز کردی.':'این دور تمام شد. می‌توانی دوباره تلاش کنی و مسیر دیگری انتخاب کنی.','شروع دوباره',()=>location.reload());
 }
 function resetRun(){
- state.fuses=0;state.battery=100;state.flashOn=true;state.elapsed=0;state.stepTimer=0;state.keys=Object.create(null);
+ state.fuses=0;state.battery=100;state.stamina=100;state.flashOn=true;state.elapsed=0;state.stepTimer=0;state.keys=Object.create(null);
  player.position.set(0,0,16);state.yaw=0;gateGroup.position.y=0;gateGroup.visible=true;exitGlow.intensity=0;
  pickups.forEach(p=>{p.visible=true});enemies.forEach((e,i)=>{const starts=[[-15,-4],[15,-24],[-4,-37]];e.position.set(starts[i][0],0,starts[i][1])});
- $('fuses').textContent='۰ / ۳';$('status').textContent='جست‌وجو';$('batteryFill').style.width='100%';
+ $('fuses').textContent='۰ / ۳';$('status').textContent='جست‌وجو';$('batteryFill').style.width='100%';$('staminaFill').style.width='100%';
 }
 function startGame(){initAudio();if(audio&&audio.state==='suspended')audio.resume();resetRun();state.mode='playing';$('screen').style.display='none';toast('سه فیوز را پیدا کن');}
 $('startBtn').onclick=startGame;$('soundBtn').onclick=setMuted;
@@ -288,8 +289,10 @@ function tick(){
   const forward=(state.keys.w||state.keys.arrowup?1:0)-(state.keys.s||state.keys.arrowdown?1:0);
   const side=(state.keys.d||state.keys.arrowright?1:0)-(state.keys.a||state.keys.arrowleft?1:0);
   const moving=forward!==0||side!==0;
-  const sprint=!!(state.keys.shift)&&moving&&state.battery>2;
-  const speed=sprint?6.0:3.55;
+  const sprint=!!(state.keys.shift)&&moving&&state.stamina>1;
+  state.stamina=THREE.MathUtils.clamp(state.stamina+(sprint?-30:18)*dt,0,100);
+  $('staminaFill').style.width=state.stamina.toFixed(0)+'%';
+  const speed=sprint?5.8:3.55;
   if(moving){
    const len=Math.hypot(forward,side)||1;
    const f=forward/len,s=side/len;
