@@ -297,9 +297,9 @@ function tick(){
    movePlayer(dx,dz);
    player.rotation.y=Math.atan2(dx,-dz);
    state.stepTimer+=dt;
-   if(state.stepTimer>(sprint?.31:.48)){state.stepTimer=0;sfx('step')}
+   if(state.stepTimer>(sprint ? .31 : .48)){state.stepTimer=0;sfx('step')}
   }
-  state.battery=Math.max(0,state.battery-(sprint?7.2:0)*dt-(state.flashOn?.14:0)*dt);
+  state.battery=Math.max(0,state.battery-(sprint?7.2:0)*dt-(state.flashOn ? .14 : 0)*dt);
   if(state.battery===0&&state.flashOn){state.flashOn=false;playerLamp.visible=false;lampGlow.visible=false;toast('باتری چراغ‌قوه تمام شد')}
   $('batteryFill').style.width=state.battery.toFixed(0)+'%';
   // Pickups
