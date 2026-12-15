@@ -30,7 +30,7 @@ h1{font-size:clamp(34px,8vw,58px);line-height:1.2;margin:9px 0 13px;color:#e1c38
 #lookZone{position:fixed;right:0;bottom:0;width:48vw;height:52vh;z-index:5;display:none;touch-action:none}
 #mobileActions{position:fixed;right:14px;bottom:calc(22px + env(safe-area-inset-bottom,0));z-index:7;display:none;gap:8px;flex-direction:column}
 #mobileActions button{width:55px;height:55px;padding:0;border-radius:50%;background:#17242ccc;font-size:11px}
-#pauseBtn{position:fixed;top:calc(16px + env(safe-area-inset-top,0));right:16px;z-index:8;display:none;width:42px;height:42px;padding:0;border-radius:50%;background:#101b22c9;font-size:17px}
+#pauseBtn{position:fixed;top:calc(64px + env(safe-area-inset-top,0));right:12px;z-index:8;display:none;width:42px;height:42px;padding:0;border-radius:50%;background:#101b22c9;font-size:17px}
 @media(max-width:760px){#mobile,#lookZone,#mobileActions{display:flex}#mobile{display:grid}#help{display:none}#hud{padding:10px}#objective{top:84px;font-size:10px}#hud .hud-card{min-width:120px;padding:7px 10px;font-size:10px}#pauseBtn{display:block}.hud-brand{font-size:9px}}
 @media(max-height:500px) and (orientation:landscape){#mobile{transform:scale(.8);transform-origin:bottom left;bottom:8px}#mobileActions{bottom:8px}#objective{top:65px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
@@ -70,7 +70,7 @@ const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x080e13);
 scene.fog=new THREE.FogExp2(0x080e13,.023);
 const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,100);
-const renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,alpha:false,powerPreference:'high-performance'});
+let renderer;try{renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,alpha:false,powerPreference:'high-performance'});}catch(error){$('panel').innerHTML='<div class="eyebrow">MABESHER · SYSTEM CHECK</div><h2>اجرای سه‌بعدی ممکن نیست</h2><p>مرورگر نتوانست WebGL را فعال کند. بازی را با مرورگر به‌روز و پشتیبانی از شتاب‌دهی گرافیکی باز کن.</p>';throw error;}
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=innerWidth>700;
@@ -80,6 +80,7 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.12;
 document.body.appendChild(renderer.domElement);
 
+scene.add(new THREE.HemisphereLight(0x9eafbf,0x15100d,.42));
 const mat=(color,roughness=.86,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const mats={
  concrete:mat(0x394147),floor:mat(0x252d31),tile:mat(0x303a3e),dark:mat(0x11191e),
@@ -299,7 +300,7 @@ function tick(){
    state.stepTimer+=dt;
    if(state.stepTimer>(sprint ? .31 : .48)){state.stepTimer=0;sfx('step')}
   }
-  state.battery=Math.max(0,state.battery-(sprint?7.2:0)*dt-(state.flashOn ? .14 : 0)*dt);
+  state.battery=Math.max(0,state.battery-(state.flashOn ? .22 : 0)*dt);
   if(state.battery===0&&state.flashOn){state.flashOn=false;playerLamp.visible=false;lampGlow.visible=false;toast('باتری چراغ‌قوه تمام شد')}
   $('batteryFill').style.width=state.battery.toFixed(0)+'%';
   // Pickups
@@ -323,9 +324,9 @@ function tick(){
  const target=new THREE.Vector3(player.position.x,1.35,player.position.z);
  const distance=6.3;
  const desired=new THREE.Vector3(
-  target.x+Math.sin(state.yaw)*distance,
+  THREE.MathUtils.clamp(target.x+Math.sin(state.yaw)*distance,-17.4,17.4),
   target.y+3.0+state.pitch*3,
-  target.z+Math.cos(state.yaw)*distance
+  THREE.MathUtils.clamp(target.z+Math.cos(state.yaw)*distance,-38.5,18.5)
  );
  camera.position.lerp(desired,1-Math.exp(-7*dt));
  camera.lookAt(target.x,target.y+.25,target.z);
