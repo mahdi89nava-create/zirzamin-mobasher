@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>زیرزمین مبشر | MABESHER</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap');
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#05080b;color:#f5eee2;font-family:Vazirmatn,Tahoma,sans-serif}canvas{display:block}#hud{position:fixed;inset:12px;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-start;text-shadow:0 2px 6px #000}#stats{background:#071016cc;border:1px solid #6b5b40;padding:10px 14px;border-radius:10px}#help{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#071016cc;padding:8px 14px;border-radius:8px;font-size:12px;white-space:nowrap}#screen{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(#202b35bb,#020407f5);z-index:3;padding:20px}.panel{max-width:520px;text-align:center;padding:30px;background:#101820;border:1px solid #806c48;border-radius:16px;box-shadow:0 20px 70px #000}h1{font-size:clamp(34px,8vw,60px);margin:8px 0;color:#d9b879}p{line-height:2;color:#c5c8c7}button{font:700 16px Vazirmatn;background:#8b382b;color:white;border:0;border-radius:8px;padding:12px 25px}#mobile{position:fixed;bottom:55px;left:15px;display:none;grid-template-columns:repeat(3,52px);gap:5px;z-index:2}#mobile button{padding:0;height:48px;background:#15212bcc;border:1px solid #9a8055;touch-action:none}#mobile button:nth-child(1){grid-column:2}#mobile button:nth-child(2){grid-column:1;grid-row:2}#mobile button:nth-child(3){grid-column:2;grid-row:2}#mobile button:nth-child(4){grid-column:3;grid-row:2}#look{position:fixed;right:15px;bottom:65px;width:110px;height:110px;border-radius:50%;border:1px solid #9a8055;background:#14202b99;color:#fff;display:none;touch-action:none}
+@media(max-width:700px){#mobile,#look{display:block}#help{bottom:8px;font-size:10px}}
+</style></head><body>
+<div id="hud"><div id="stats">فیوزها: <b id="fuses">0 / 3</b><br>وضعیت: <b id="state">در حال جست‌وجو</b></div><div> MABESHER · THE BASEMENT</div></div><div id="help">حرکت: WASD یا جهت‌ها · دویدن: Shift · تعامل: E · نگاه: ماوس / لمس سمت راست</div>
+<div id="mobile"><button data-k="w">▲</button><button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button></div><button id="look">نگاه</button>
+<div id="screen"><div class="panel"><div style="letter-spacing:4px;color:#d9b879">MABESHER SCHOOL · HORROR</div><h1>زیرزمین مبشر</h1><p>سه فیوز را در زیرزمین پیدا کن و به دروازه فلزی برس. مراقب نگهبان‌ها باش؛ آن‌ها صدای حرکتت را دنبال می‌کنند.</p><button id="start">شروع بازی</button><p style="font-size:11px">نسخه مرورگر · قابل اجرا روی موبایل و کامپیوتر</p></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x080d11);scene.fog=new THREE.FogExp2(0x080d11,.026);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,100);const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x8a9ba8,0x15100d,.6));const lamp=new THREE.PointLight(0xffd18a,2.1,22);scene.add(lamp);
+const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const floor=new THREE.Mesh(new THREE.BoxGeometry(38,.5,62),mat(0x252c30));floor.position.set(0,-.3,-10);scene.add(floor);
+function box(x,y,z,w,h,d,c){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+box(0,2,-41,38,5,1,0x343b40);box(-19,2,-10,1,5,62,0x30383d);box(19,2,-10,1,5,62,0x30383d);box(0,2,21,38,5,1,0x343b40);
+for(let z=-34;z<16;z+=8){box(-10,.65,z,3,1.3,1.2,0x594a38);box(10,.65,z+3,3,1.3,1.2,0x594a38);box(-10,1.4,z,3,.12,1.2,0x967b55);box(10,1.4,z+3,3,.12,1.2,0x967b55)}
+const gate=box(0,2,-39,8,4,.35,0x59646a);
+const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.85,4,8),mat(0x9b3430));body.position.y=.9;player.add(body);scene.add(player);player.position.set(0,0,15);
+const pickups=[];for(const [x,z] of [[-13,-26],[13,-8],[0,-35]]){const g=new THREE.Group();const core=new THREE.Mesh(new THREE.BoxGeometry(.45,.65,.25),mat(0xe4c56a));g.add(core);g.position.set(x,.8,z);scene.add(g);pickups.push(g)}
+const enemies=[];for(const [x,z,c] of [[-15,-5,0x55464a],[15,-24,0x62504b],[-4,-37,0x514c59]]){const g=new THREE.Group();const m=new THREE.Mesh(new THREE.CapsuleGeometry(.55,.9,4,8),mat(c));m.position.y=.95;g.add(m);scene.add(g);g.position.set(x,0,z);enemies.push(g)}
+let keys={},yaw=0,fuses=0,run=false,ended=false,last=performance.now();addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('[data-k]').forEach(b=>{let k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+let look=document.getElementById('look');look.addEventListener('pointerdown',e=>{look.setPointerCapture(e.pointerId);look.dataset.x=e.clientX});look.addEventListener('pointermove',e=>{if(e.buttons){yaw-=(e.clientX-(+look.dataset.x))*.012;look.dataset.x=e.clientX}});
+function finish(win){ended=true;document.getElementById('screen').style.display='grid';document.querySelector('.panel').innerHTML='<h1>'+(win?'فرار موفق!':'گرفتارت کردند!')+'</h1><p>'+(win?'همه فیوزها را پیدا کردی و از زیرزمین خارج شدی.':'این بار موفق نشدی. مسیر دیگری را امتحان کن.')+'</p><button onclick="location.reload()">شروع دوباره</button>'}
+document.getElementById('start').onclick=()=>{document.getElementById('screen').style.display='none';run=true};
+function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.04);last=now;if(run&&!ended){let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);let v=keys.shift?7:4.2;let dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*v*dt,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*v*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-17,17);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-38,18);if(f||s)player.rotation.y=Math.atan2(dx,-dz);
+for(let i=pickups.length-1;i>=0;i--){let p=pickups[i];p.rotation.y+=dt*1.5;if(player.position.distanceTo(p.position)<1.5){scene.remove(p);pickups.splice(i,1);fuses++;document.getElementById('fuses').textContent=fuses+' / 3'}}
+enemies.forEach(e=>{let d=e.position.distanceTo(player.position);if(d<18){let dir=player.position.clone().sub(e.position).normalize();e.position.addScaledVector(dir,dt*(d<5?2.3:1.55));e.lookAt(player.position);if(d<1.2)finish(false)}});
+if(fuses===3&&player.position.z<-36){finish(true)}
+}
+let target=player.position.clone().add(new THREE.Vector3(0,1,0));camera.position.copy(target).add(new THREE.Vector3(Math.sin(yaw)*7,4,Math.cos(yaw)*7));camera.lookAt(target);lamp.position.copy(camera.position);lamp.position.y+=1;renderer.render(scene,camera)}
+requestAnimationFrame(loop);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
