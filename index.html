@@ -218,7 +218,7 @@ function showPanel(title,body,buttonText,action){
  $('panelAction').onclick=action;$('panelMenu').onclick=()=>{state.mode='menu';location.reload()};
 }
 function setMode(mode){state.mode=mode;$('screen').style.display=mode==='playing'?'none':'grid'}
-function pauseGame(){if(state.mode!=='playing')return;if(document.pointerLockElement)document.exitPointerLock?.();state.mode='paused';showPanel('بازی متوقف شد','نفس بگیر. وقتی آماده بودی ادامه بده.','ادامه بازی',()=>{setMode('playing');if(audio&&audio.state==='suspended')audio.resume()})}
+function pauseGame(){if(state.mode!=='playing')return;if(document.pointerLockElement)document.exitPointerLock?.();state.mode='paused';if(audio&&audio.state==='running')audio.suspend();showPanel('بازی متوقف شد','نفس بگیر. وقتی آماده بودی ادامه بده.','ادامه بازی',()=>{setMode('playing');if(audio&&audio.state==='suspended')audio.resume()})}
 function finish(win){
  if(state.mode!=='playing')return;
  if(document.pointerLockElement)document.exitPointerLock?.();
@@ -237,7 +237,7 @@ $('motionBtn').onclick=()=>{state.shake=!state.shake;$('motionBtn').textContent=
 $('pauseBtn').onclick=pauseGame;
 $('flashTouch').onclick=toggleFlash;$('interactTouch').onclick=()=>toast(state.fuses===3?'به سمت دروازه خروج برو':'فیوزها در اطراف زیرزمین پنهان شده‌اند');
 
-function toggleFlash(){if(state.mode!=='playing')return;state.flashOn=!state.flashOn;playerLamp.visible=state.flashOn;lampGlow.visible=state.flashOn;sfx('flash');toast(state.flashOn?'چراغ‌قوه روشن شد':'چراغ‌قوه خاموش شد')}
+function toggleFlash(){if(state.mode!=='playing')return;if(!state.flashOn&&state.battery<=0){toast('باتری چراغ‌قوه تمام شده است');return}state.flashOn=!state.flashOn;playerLamp.visible=state.flashOn;lampGlow.visible=state.flashOn;sfx('flash');toast(state.flashOn?'چراغ‌قوه روشن شد':'چراغ‌قوه خاموش شد')}
 function onKeyDown(e){
  const k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
  if(k==='escape'||k==='p'){pauseGame();return}
