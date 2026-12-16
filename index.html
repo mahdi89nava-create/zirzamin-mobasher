@@ -34,6 +34,27 @@ h1{font-size:clamp(34px,8vw,58px);line-height:1.2;margin:9px 0 13px;color:#e1c38
 @media(max-width:760px){#mobile,#lookZone,#mobileActions{display:flex}#mobile{display:grid}#help{display:none}#hud{padding:10px}#objective{top:84px;font-size:10px}#hud .hud-card{min-width:120px;padding:7px 10px;font-size:10px}#pauseBtn{display:block}.hud-brand{font-size:9px}}
 @media(max-height:500px) and (orientation:landscape){#mobile{transform:scale(.8);transform-origin:bottom left;bottom:8px}#mobileActions{bottom:8px}#objective{top:65px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+/* BLACK VEIL / liquid glass visual system */
+:root{--gold:#d8e4ed;--red:#c43d4d;--panel:rgba(7,13,22,.48);--line:rgba(210,230,245,.22);--muted:#a8b7c5}
+body{background:radial-gradient(ellipse at 50% 40%,#14232d 0%,#070b12 48%,#020408 100%)}
+#screen{background:radial-gradient(ellipse at 50% 48%,rgba(26,42,55,.38),rgba(1,4,9,.78) 75%);backdrop-filter:blur(16px) saturate(145%)}
+.panel{position:relative;width:min(590px,100%);background:linear-gradient(135deg,rgba(218,237,255,.13),rgba(24,38,53,.28) 42%,rgba(5,10,18,.66));border:1px solid rgba(222,239,255,.27);border-radius:28px;backdrop-filter:blur(28px) saturate(165%);-webkit-backdrop-filter:blur(28px) saturate(165%);box-shadow:0 28px 100px #000b,inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 0 rgba(255,255,255,.04);overflow:hidden}
+.panel:before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,#fff9,transparent)}
+.panel:after{content:"";position:absolute;inset:-40% auto -40% -55%;width:35%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,#ffffff0a,transparent);pointer-events:none}
+h1{background:linear-gradient(180deg,#f3f7fa,#9eafbf 70%,#667887);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 10px 40px #9fb7cf30;letter-spacing:-1.5px}
+h2{color:#dbe7f0}
+.eyebrow{color:#b4c6d7;letter-spacing:4px}
+p{color:#c1ced9}
+button{background:linear-gradient(135deg,rgba(190,213,233,.28),rgba(90,119,145,.2));border:1px solid rgba(226,241,255,.32);border-radius:15px;backdrop-filter:blur(16px);box-shadow:0 9px 28px #0005,inset 0 1px #ffffff20}
+button:hover{filter:brightness(1.2);transform:translateY(-1px)}
+button.secondary{background:rgba(8,17,28,.32);border-color:#d6e5f222}
+.hud-card,#objective,#toast,#help{background:rgba(7,14,23,.46);border:1px solid rgba(210,230,245,.2);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);box-shadow:0 10px 32px #0005,inset 0 1px #ffffff12}
+.hud-brand{color:#c5d5e2}
+#mobile button,#mobileActions button,#pauseBtn{background:rgba(11,23,36,.48);border:1px solid rgba(217,235,250,.32);backdrop-filter:blur(20px)}
+#toast{color:#e5edf3}
+@media(prefers-reduced-motion:no-preference){.panel{animation:veil-in .75s cubic-bezier(.2,.8,.2,1) both}@keyframes veil-in{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}}
+
 </style>
 </head>
 <body>
@@ -65,17 +86,68 @@ h1{font-size:clamp(34px,8vw,58px);line-height:1.2;margin:9px 0 13px;color:#e1c38
 const $ = (id)=>document.getElementById(id);
 let THREE;
 try {
- THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+ try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
+ catch (_) { THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js'); }
 } catch (error) {
- $('panel').innerHTML='<div class="eyebrow">MABESHER · LOAD ERROR</div><h2>کتابخانه سه‌بعدی بارگذاری نشد</h2><p>اتصال به منبع Three.js برقرار نشد. اینترنت را بررسی کن، صفحه را دوباره بارگذاری کن یا با مرورگر دیگری امتحان کن.</p><p style="direction:ltr;font-size:11px;color:#d9a18c">'+String(error?.message||error).replace(/[<>]/g,'')+'</p>';
- throw error;
+ THREE = null;
+ console.warn('3D engine unavailable; starting 2D compatibility mode.',error);
 }
 const state={mode:'menu',fuses:0,flashOn:true,battery:100,stamina:100,muted:false,shake:false,elapsed:0,stepTimer:0,toastTimer:0,keys:Object.create(null),yaw:0,pitch:0};
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x080e13);
 scene.fog=new THREE.FogExp2(0x080e13,.013);
 const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,100);
-let renderer;try{renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,alpha:false,powerPreference:'high-performance'});}catch(error){$('panel').innerHTML='<div class="eyebrow">MABESHER · SYSTEM CHECK</div><h2>اجرای سه‌بعدی ممکن نیست</h2><p>مرورگر نتوانست WebGL را فعال کند. بازی را با مرورگر به‌روز و پشتیبانی از شتاب‌دهی گرافیکی باز کن.</p>';throw error;}
+let renderer=null;
+if(THREE){try{renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,alpha:false,powerPreference:'high-performance'});}catch(error){console.warn('WebGL unavailable; using compatibility mode.',error);}}
+function startCompatibilityMode(){
+ const c=document.createElement('canvas');c.id='fallbackGame';c.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block';document.body.insertBefore(c,document.body.firstChild);
+ const ctx=c.getContext('2d');let W=0,H=0,scale=1,raf=0,last=0;
+ const resize=()=>{W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,1.5);c.width=Math.floor(W*d);c.height=Math.floor(H*d);ctx.setTransform(d,0,0,d,0,0);scale=Math.min(W/34,H/42)};
+ addEventListener('resize',resize);resize();
+ const g={mode:'menu',x:0,z:30,yaw:0,keys:{},fuses:0,flash:true,stamina:100,enemies:[{x:-25,z:0,n:'آقای ابویی',r:1.05,s:1.05},{x:25,z:-32,n:'آقای جوادیان',r:.65,s:1.28},{x:-5,z:-58,n:'آقای رضایی‌فر',r:.65,s:1.25}],items:[[-24,-43],[24,-18],[0,-57]],found:[],last:0};
+ const panel=$('panel');panel.innerHTML='<div class="eyebrow">MABESHER / BLACK VEIL · COMPATIBILITY MODE</div><h1>زیرزمین مبشر</h1><p>BLACK VEIL<br>سه فیوز را پیدا کن و از دروازه خروج بگذر. این حالت سازگار برای دستگاه‌هایی است که شتاب‌دهی سه‌بعدی ندارند.</p><div class="rule"></div><div class="menu-actions"><button id="fallbackStart">ورود به زیرزمین</button><button class="secondary" id="fallbackSound">صدا: روشن</button></div><div id="settings"><button class="secondary" id="fallbackMotion">حالت کم‌حرکت: خاموش</button></div><div class="small-note">WASD / کلیدهای جهت‌نما · لمس دکمه‌ها در موبایل · کشیدن سمت راست برای چرخش</div>';
+ const start=()=>{g.mode='playing';g.x=0;g.z=30;g.yaw=0;g.fuses=0;g.found=[];g.enemies.forEach((e,i)=>{const p=[[-25,0],[25,-32],[-5,-58]][i];e.x=p[0];e.z=p[1]});$('screen').style.display='none';$('hud').style.display='flex';$('objective').style.display='block';$('help').textContent='حرکت: WASD · دویدن: Shift · نگاه: کشیدن یا ماوس';$('mobile').style.display=innerWidth<=760?'grid':'none';$('lookZone').style.display=innerWidth<=760?'block':'none';$('mobileActions').style.display=innerWidth<=760?'flex':'none';$('pauseBtn').style.display='block'};
+ $('fallbackStart').onclick=start;$('fallbackSound').onclick=()=>{$('fallbackSound').textContent='صدا: خاموش'};
+ $('fallbackMotion').onclick=()=>{$('fallbackMotion').textContent='حالت کم‌حرکت: روشن'};
+ const stop=()=>{g.mode='paused';$('screen').style.display='grid';panel.innerHTML='<div class="eyebrow">BLACK VEIL / PAUSED</div><h2>بازی متوقف شد</h2><p>زیرزمین منتظر است.</p><div class="menu-actions"><button id="fallbackResume">ادامه بازی</button><button class="secondary" id="fallbackRestart">شروع دوباره</button></div>';$('fallbackResume').onclick=()=>{$('screen').style.display='none';g.mode='playing'};$('fallbackRestart').onclick=start};
+ $('pauseBtn').onclick=stop;
+ const setKey=(k,v)=>{g.keys[k]=v};
+ addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){e.preventDefault();setKey(k,true)}if(k==='escape'&&g.mode==='playing')stop();if(k==='f')g.flash=!g.flash});
+ addEventListener('keyup',e=>setKey(e.key.toLowerCase(),false));
+ document.querySelectorAll('#mobile [data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();setKey(k,true)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>setKey(k,false)))});
+ $('flashTouch').onclick=()=>g.flash=!g.flash;
+ let lookId=null,lx=0;const look=$('lookZone');look.addEventListener('pointerdown',e=>{lookId=e.pointerId;lx=e.clientX;look.setPointerCapture(e.pointerId)});look.addEventListener('pointermove',e=>{if(lookId===e.pointerId){g.yaw+=(e.clientX-lx)*.012;lx=e.clientX}});look.addEventListener('pointerup',()=>lookId=null);look.addEventListener('pointercancel',()=>lookId=null);
+ c.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&g.mode==='playing'){lookId=e.pointerId;lx=e.clientX}});c.addEventListener('pointermove',e=>{if(lookId===e.pointerId&&e.pointerType==='mouse'){g.yaw+=(e.clientX-lx)*.009;lx=e.clientX}});addEventListener('pointerup',()=>lookId=null);
+ function draw(now){
+  raf=requestAnimationFrame(draw);const dt=Math.min((now-last)/1000||0,.04);last=now;
+  if(g.mode==='playing'){
+   let f=(g.keys.w||g.keys.arrowup?1:0)-(g.keys.s||g.keys.arrowdown?1:0),q=(g.keys.d||g.keys.arrowright?1:0)-(g.keys.a||g.keys.arrowleft?1:0),len=Math.hypot(f,q)||1;
+   const sp=g.keys.shift?5.4:3.4;g.x+=(-Math.sin(g.yaw)*f+Math.cos(g.yaw)*q)/len*sp*dt;g.z+=(-Math.cos(g.yaw)*f-Math.sin(g.yaw)*q)/len*sp*dt;
+   g.x=Math.max(-29,Math.min(29,g.x));g.z=Math.max(-63,Math.min(34,g.z));
+   g.enemies.forEach(e=>{const dx=g.x-e.x,dz=g.z-e.z,d=Math.hypot(dx,dz);if(d<22){e.x+=dx/(d||1)*e.s*dt;e.z+=dz/(d||1)*e.s*dt}});
+   g.items.forEach((p,i)=>{if(!g.found.includes(i)&&Math.hypot(g.x-p[0],g.z-p[1])<1.6){g.found.push(i);g.fuses++;$('fuses').textContent=['۰','۱','۲','۳'][g.fuses]+' / ۳';$('toast').textContent='فیوز پیدا شد';$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),1200)}});
+   const caught=g.enemies.some(e=>Math.hypot(g.x-e.x,g.z-e.z)<1.1);if(caught){g.mode='lost';$('screen').style.display='grid';panel.innerHTML='<div class="eyebrow">BLACK VEIL / CAUGHT</div><h2>نگهبان پیدایت کرد</h2><p>این بار مسیر دیگری را امتحان کن.</p><div class="menu-actions"><button id="fallbackAgain">تلاش دوباره</button></div>';$('fallbackAgain').onclick=start}
+   if(g.fuses===3&&g.z<-61&&Math.abs(g.x)<4){g.mode='won';$('screen').style.display='grid';panel.innerHTML='<div class="eyebrow">BLACK VEIL / ESCAPED</div><h2>خروج موفق</h2><p>سه فیوز را پیدا کردی و از زیرزمین خارج شدی.</p><div class="menu-actions"><button id="fallbackAgain">شروع دوباره</button></div>';$('fallbackAgain').onclick=start}
+  }
+  ctx.clearRect(0,0,W,H);const bg=ctx.createRadialGradient(W*.5,H*.48,20,W*.5,H*.5,Math.max(W,H)*.8);bg.addColorStop(0,'#1a2830');bg.addColorStop(.58,'#091117');bg.addColorStop(1,'#020407');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  const unit=Math.min(W/42,H/56),cx=W/2,cy=H/2;
+  const px=(x,z)=>({x:cx+(x-g.x)*unit,y:cy+(z-g.z)*unit});
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(-g.yaw);ctx.translate(-cx,-cy);
+  ctx.strokeStyle='#7d8c91';ctx.lineWidth=unit*.75;ctx.strokeRect(cx-31*unit,cy+(-65-g.z)*unit,62*unit,102*unit);
+  ctx.fillStyle='#18252b';ctx.fillRect(cx-30.5*unit,cy+(-64.5-g.z)*unit,61*unit,101*unit);
+  for(let z=-60;z<36;z+=6){const p=px(0,z);ctx.fillStyle='#26363d';ctx.fillRect(p.x-30*unit,p.y,60*unit,unit*.12)}
+  for(let z=-55;z<30;z+=10){const p=px(0,z);ctx.fillStyle='#39464a';ctx.fillRect(p.x-unit*.5,p.y-unit*.5,unit,unit)}
+  g.items.forEach((p,i)=>{if(g.found.includes(i))return;const a=px(p[0],p[1]);ctx.shadowBlur=18;ctx.shadowColor='#f2bd66';ctx.fillStyle='#ffd98b';ctx.beginPath();ctx.arc(a.x,a.y,unit*.42,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0});
+  g.enemies.forEach((e,i)=>{const a=px(e.x,e.z);ctx.fillStyle=i===0?'#874b45':'#687078';ctx.shadowBlur=i===0?18:10;ctx.shadowColor='#b7483d';ctx.beginPath();ctx.arc(a.x,a.y,unit*e.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#f0d7b8';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText(e.n,a.x,a.y-unit*1.35)});
+  const pp=px(g.x,g.z);ctx.fillStyle='#d5c29d';ctx.shadowBlur=g.flash?24:5;ctx.shadowColor='#e9d39e';ctx.beginPath();ctx.arc(pp.x,pp.y,unit*.42,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  ctx.restore();
+  const vignette=ctx.createRadialGradient(cx,cy,Math.min(W,H)*.12,cx,cy,Math.max(W,H)*.68);vignette.addColorStop(0,'transparent');vignette.addColorStop(1,'rgba(0,0,0,.8)');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
+  if(g.mode==='playing')$('status').textContent=g.enemies.some(e=>Math.hypot(g.x-e.x,g.z-e.z)<8)?'خطر نزدیک است':(g.fuses===3?'به خروج برو':'جست‌وجو');
+ }
+ $('hud').style.display='none';$('objective').style.display='none';$('mobile').style.display='none';$('lookZone').style.display='none';$('mobileActions').style.display='none';$('pauseBtn').style.display='none';
+ $('screen').style.display='grid';requestAnimationFrame(draw);
+}
+if(!renderer){startCompatibilityMode();}else{
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
@@ -367,6 +439,7 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.mode==='playing')pauseGame()});
 // Read-only test state for automated smoke checks; no privileged gameplay controls.
 Object.defineProperty(window,'__MABESHER_TEST__',{value:Object.freeze({getState:()=>Object.freeze({mode:state.mode,fuses:state.fuses,player:{x:player.position.x,z:player.position.z},enemyCount:enemies.length,pickupsRemaining:pickups.filter(p=>p.visible).length})}),writable:false});
+}
 </script>
 </body>
 </html>
