@@ -68,19 +68,19 @@ const $ = (id)=>document.getElementById(id);
 const state={mode:'menu',fuses:0,flashOn:true,battery:100,stamina:100,muted:false,shake:false,elapsed:0,stepTimer:0,toastTimer:0,keys:Object.create(null),yaw:0,pitch:0};
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x080e13);
-scene.fog=new THREE.FogExp2(0x080e13,.023);
+scene.fog=new THREE.FogExp2(0x080e13,.013);
 const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,100);
 let renderer;try{renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,alpha:false,powerPreference:'high-performance'});}catch(error){$('panel').innerHTML='<div class="eyebrow">MABESHER · SYSTEM CHECK</div><h2>اجرای سه‌بعدی ممکن نیست</h2><p>مرورگر نتوانست WebGL را فعال کند. بازی را با مرورگر به‌روز و پشتیبانی از شتاب‌دهی گرافیکی باز کن.</p>';throw error;}
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
 renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=innerWidth>700;
+renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.12;
+renderer.toneMappingExposure=1.2;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0x9eafbf,0x15100d,.42));
+scene.add(new THREE.HemisphereLight(0xb7c9dc,0x28201a,.58));
 const mat=(color,roughness=.86,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const mats={
  concrete:mat(0x394147),floor:mat(0x252d31),tile:mat(0x303a3e),dark:mat(0x11191e),
@@ -92,24 +92,24 @@ const boxGeo=new THREE.BoxGeometry(1,1,1);
 function box(parent,x,y,z,w,h,d,material,opts={}){const m=new THREE.Mesh(boxGeo,material);m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=opts.cast!==false;m.receiveShadow=opts.receive!==false;parent.add(m);return m}
 function addLight(color,intensity,distance,x,y,z){const l=new THREE.PointLight(color,intensity,distance,2);l.position.set(x,y,z);scene.add(l);return l}
 
-const floor=box(scene,0,-.35,-10,38,.7,62,mats.floor,{cast:false});
-for(let x=-18;x<=18;x+=3)box(scene,x,-.005,-10,.035,.012,61,mats.tile,{cast:false,receive:false});
-for(let z=-40;z<=20;z+=3)box(scene,0,-.004,z,37,.012,.035,mats.tile,{cast:false,receive:false});
-box(scene,0,2.7,-41,38,5.4,1,mats.concrete);
-box(scene,-19,2.7,-10,1,5.4,62,mats.concrete);
-box(scene,19,2.7,-10,1,5.4,62,mats.concrete);
-box(scene,0,2.7,21,38,5.4,1,mats.concrete);
-box(scene,0,5.35,-10,38,.25,62,mats.dark,{cast:false});
-for(let x=-15;x<=15;x+=5){box(scene,x,5.19,-10,.08,.08,61,mats.metal,{cast:false});}
-for(let z=-35;z<=15;z+=10){
- box(scene,-16.9,1.1,z,.7,2.2,.7,mats.concrete);
- box(scene,16.9,1.1,z,.7,2.2,.7,mats.concrete);
- const lampBox=box(scene,0,5.05,z,1.8,.12,.5,mats.cream,{cast:false});
- const light=addLight(0xffd49a, z===-15?.95:.48, z===-15?13:9,0,4.85,z);
+const floor=box(scene,0,-.35,-14,62,.7,102,mats.floor,{cast:false});
+for(let x=-30;x<=30;x+=3)box(scene,x,-.005,-14,.035,.012,101,mats.tile,{cast:false,receive:false});
+for(let z=-64;z<=36;z+=3)box(scene,0,-.004,z,61,.012,.035,mats.tile,{cast:false,receive:false});
+box(scene,0,2.7,-65,62,5.4,1,mats.concrete);
+box(scene,-31,2.7,-14,1,5.4,102,mats.concrete);
+box(scene,31,2.7,-14,1,5.4,102,mats.concrete);
+box(scene,0,2.7,37,62,5.4,1,mats.concrete);
+box(scene,0,5.35,-14,62,.25,102,mats.dark,{cast:false});
+for(let x=-27;x<=27;x+=5){box(scene,x,5.19,-14,.08,.08,101,mats.metal,{cast:false});}
+for(let z=-60;z<=30;z+=10){
+ box(scene,-28.8,1.1,z,.7,2.2,.7,mats.concrete);
+ box(scene,28.8,1.1,z,.7,2.2,.7,mats.concrete);
+ const lampBox=box(scene,0,5.05,z,2.8,.12,.65,mats.cream,{cast:false});
+ const light=addLight(0xffd49a, z===-20?1.25:.7, z===-20?20:14,0,4.85,z);
  light.userData.base=light.intensity;
 }
 const ceilingPipes=[];
-for(let x of [-7,7]){const p=box(scene,x,4.9,-10,.16,.18,60,mats.metal,{cast:false});ceilingPipes.push(p)}
+for(let x of [-22,-12,0,12,22]){const p=box(scene,x,4.9,-14,.16,.18,100,mats.metal,{cast:false});ceilingPipes.push(p)}
 // School furniture, storage cabinets and visual landmarks.
 const colliders=[];
 function table(x,z){
@@ -119,39 +119,54 @@ function table(x,z){
  box(g,0,1.02,-.48,2.25,.08,.08,mats.wood);
  colliders.push({x,z,r:1.18});
 }
-for(let z=-32;z<=10;z+=8){table(-10,z);table(10,z+3.5)}
-for(let z=-33;z<15;z+=8){
- box(scene,-17.8,1.5,z,1.6,3,.65,mats.blue);
- box(scene,-17.8,3.08,z,1.6,.12,.68,mats.metal);
- box(scene,17.8,1.5,z+3,1.6,3,.65,mats.rust);
+for(let z=-55;z<=25;z+=10){table(-20,z);table(-10,z+4);table(10,z+2);table(20,z+6)}
+for(let z=-58;z<28;z+=9){
+ box(scene,-29.3,1.5,z,1.6,3,.65,mats.blue);
+ box(scene,-29.3,3.08,z,1.6,.12,.68,mats.metal);
+ box(scene,29.3,1.5,z+3,1.6,3,.65,mats.rust);
 }
-for(let z=-30;z<=10;z+=10){
+for(let z=-55;z<=25;z+=10){
  const pillar=box(scene,0,2.45,z,.9,4.9,.9,mats.concrete);
  colliders.push({x:0,z,r:.78});
 }
 // Exit frame and segmented sliding gate. Gate rises after all fuses are found.
-box(scene,-4.5,2,-39,1,4,.65,mats.metal);
-box(scene,4.5,2,-39,1,4,.65,mats.metal);
-box(scene,0,4,-39,9, .55,.65,mats.metal);
+box(scene,-4.5,2,-63,1,4,.65,mats.metal);
+box(scene,4.5,2,-63,1,4,.65,mats.metal);
+box(scene,0,4,-63,9, .55,.65,mats.metal);
 const gateGroup=new THREE.Group();scene.add(gateGroup);
 for(let x=-3.9;x<=3.91;x+=.78){box(gateGroup,x,1.9,0,.09,3.7,.12,mats.metal)}
 for(let y of [.25,1.1,2,2.9,3.65])box(gateGroup,0,y,0,8.2,.09,.13,mats.metal);
-gateGroup.position.set(0,0,-39);
-const exitGlow=addLight(0x8eae9d,0,10,0,2,-37.4);
+gateGroup.position.set(0,0,-63);
+const exitGlow=addLight(0x8eae9d,0,16,0,2,-60.5);
+
+
+/* Expanded service wings: storage racks, cabinets, pipework and school signage. */
+function shelf(x,z){for(let y of [.65,1.45,2.25])box(scene,x,y,z,3,.09,.75,mats.metal);for(let sx of [-1.4,1.4])box(scene,x+sx,1.4,z,.12,2.8,.12,mats.rust);for(let i=0;i<5;i++)box(scene,x-1.05+i*.52,.95+(i%2)*.75,z,.42,.48,.5,i%2?mats.wood:mats.blue)}
+function cabinet(x,z,color=mats.blue){box(scene,x,1.35,z,1.35,2.7,.85,color);for(let y of [.6,1.35,2.1])box(scene,x,y,z-.44,1.2,.035,.035,mats.metal)}
+for(let z=-49;z<=25;z+=13){shelf(-24,z);shelf(24,z+4);cabinet(-14,z,mats.blue);cabinet(14,z+5,mats.rust)}
+for(let z=-53;z<=25;z+=13){box(scene,-8,4.45,z,.22,.22,11,mats.metal,{cast:false});box(scene,8,4.45,z,.22,.22,11,mats.metal,{cast:false})}
+box(scene,-21,1.7,-30,1,3.4,17,mats.concrete);box(scene,21,1.7,-30,1,3.4,17,mats.concrete);
+box(scene,-21,1.7,8,1,3.4,15,mats.concrete);box(scene,21,1.7,8,1,3.4,15,mats.concrete);
+for(let z=-58;z<=30;z+=8)box(scene,0,5.05,z,61,.22,.35,mats.metal,{cast:false});
+function sign(x,y,z,label,rot){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#18232a';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#c9a66c';ctx.lineWidth=7;ctx.strokeRect(5,5,502,118);ctx.fillStyle='#ead8b4';ctx.font='bold 48px Tahoma';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,256,65);const tex=new THREE.CanvasTexture(c);const m=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.8),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));m.position.set(x,y,z);m.rotation.y=rot;scene.add(m)}
+sign(-30,3.1,-28,'انبار تاسیسات',Math.PI/2);sign(30,3.1,9,'کلاس های قدیمی',-Math.PI/2);sign(0,3.1,-62.2,'خروج اضطراری',0);
+// Aboui is the largest pursuer; Javadian and Rezaei-Far are smaller.
+enemies.forEach((e,i)=>{const scale=i===0?1.48:.82;e.scale.setScalar(scale);const names=['آقای ابویی','آقای جوادیان','آقای رضایی‌فر'];const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='rgba(8,12,16,.9)';ctx.fillRect(0,0,512,128);ctx.strokeStyle=i===0?'#c16b52':'#9b9b91';ctx.lineWidth=5;ctx.strokeRect(4,4,504,120);ctx.fillStyle='#f0e2c7';ctx.font='bold 42px Tahoma';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(names[i],256,65);const tex=new THREE.CanvasTexture(c);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(2.5,.62,1);sprite.position.y=3.15*scale;e.add(sprite);e.userData.speed=i===0?1.12:1.42});
+for(const [x,z] of [[-27,-45],[27,-5],[-27,20],[27,-52]]){addLight(0xb44a35,.65,12,x,3.6,z);box(scene,x,4.2,z,.55,.18,.22,mats.red,{cast:false})}
 
 // Player model
-const player=new THREE.Group();scene.add(player);player.position.set(0,0,16);
+const player=new THREE.Group();scene.add(player);player.position.set(0,0,30);
 const coat=mat(0x7d3430),skin=mat(0x98745c),boots=mat(0x171b1e);
 const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.37,.78,4,8),coat);torso.position.y=1.03;torso.castShadow=true;player.add(torso);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),skin);head.position.y=1.72;head.castShadow=true;player.add(head);
 for(const x of [-.22,.22]){const leg=box(player,x,.28,0,.22,.52,.28,boots);leg.position.z=.02}
-const playerLamp=new THREE.SpotLight(0xffe4b7,2.7,19,Math.PI/7,.42,1.3);
+const playerLamp=new THREE.SpotLight(0xffe4b7,3.8,29,Math.PI/6,.38,1.15);
 playerLamp.position.set(0,1.65,0);player.add(playerLamp);playerLamp.target.position.set(0,1,-1);player.add(playerLamp.target);
-const lampGlow=new THREE.PointLight(0xffdba0,.55,4);lampGlow.position.set(0,1.6,0);player.add(lampGlow);
+const lampGlow=new THREE.PointLight(0xffdba0,.8,6);lampGlow.position.set(0,1.6,0);player.add(lampGlow);
 
 // Fuses: visible warm pulse, each placed away from the furniture rows.
 const pickups=[];
-for(const [x,z] of [[-14,-25],[14,-7],[0,-35]]){
+for(const [x,z] of [[-24,-43],[24,-18],[0,-57]]){
  const g=new THREE.Group();scene.add(g);g.position.set(x,.85,z);
  const body=box(g,0,0,0,.48,.72,.24,mats.yellow);body.material=mat(0xe4c477,.32,.4);
  const cap=box(g,0,.4,0,.54,.12,.3,mats.metal);
@@ -162,7 +177,7 @@ for(const [x,z] of [[-14,-25],[14,-7],[0,-35]]){
 
 // Enemies are stylized silhouettes, no graphic content.
 const enemies=[];
-for(const [x,z,tint] of [[-15,-4,0x51474a],[15,-24,0x55515b],[-4,-37,0x51413e]]){
+for(const [x,z,tint] of [[-25,0,0x51474a],[25,-32,0x55515b],[-5,-58,0x51413e]]){
  const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
  const robe=new THREE.Mesh(new THREE.CapsuleGeometry(.48,1.05,4,8),mat(tint));robe.position.y=1.05;robe.castShadow=true;g.add(robe);
  const hood=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),mat(0x171b20));hood.position.y=1.95;g.add(hood);
@@ -227,8 +242,8 @@ function finish(win){
 }
 function resetRun(){
  state.fuses=0;state.battery=100;state.stamina=100;state.flashOn=true;state.elapsed=0;state.stepTimer=0;state.keys=Object.create(null);
- player.position.set(0,0,16);state.yaw=0;gateGroup.position.y=0;gateGroup.visible=true;exitGlow.intensity=0;
- pickups.forEach(p=>{p.visible=true});enemies.forEach((e,i)=>{const starts=[[-15,-4],[15,-24],[-4,-37]];e.position.set(starts[i][0],0,starts[i][1])});
+ player.position.set(0,0,30);state.yaw=0;gateGroup.position.y=0;gateGroup.visible=true;exitGlow.intensity=0;
+ pickups.forEach(p=>{p.visible=true});enemies.forEach((e,i)=>{const starts=[[-25,0],[25,-32],[-5,-58]];e.position.set(starts[i][0],0,starts[i][1])});
  $('fuses').textContent='۰ / ۳';$('status').textContent='جست‌وجو';$('batteryFill').style.width='100%';$('staminaFill').style.width='100%';
 }
 function startGame(){initAudio();if(audio&&audio.state==='suspended')audio.resume();resetRun();state.mode='playing';$('screen').style.display='none';toast('سه فیوز را پیدا کن');}
@@ -256,22 +271,22 @@ document.querySelectorAll('#mobile [data-k]').forEach(btn=>{
 });
 const lookZone=$('lookZone');let lookPointer=null,lastLookX=0,lastLookY=0;
 lookZone.addEventListener('pointerdown',e=>{if(state.mode!=='playing')return;lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;lookZone.setPointerCapture(e.pointerId)});
-lookZone.addEventListener('pointermove',e=>{if(lookPointer!==e.pointerId)return;state.yaw-=(e.clientX-lastLookX)*.009;state.pitch=THREE.MathUtils.clamp(state.pitch+(e.clientY-lastLookY)*.002,-.22,.35);lastLookX=e.clientX;lastLookY=e.clientY});
+lookZone.addEventListener('pointermove',e=>{if(lookPointer!==e.pointerId)return;state.yaw-=(e.clientX-lastLookX)*.009;state.pitch=THREE.MathUtils.clamp(state.pitch+(e.clientY-lastLookY)*.0035,-.32,.48);lastLookX=e.clientX;lastLookY=e.clientY});
 function releaseLook(e){if(lookPointer===e.pointerId)lookPointer=null}
 lookZone.addEventListener('pointerup',releaseLook);lookZone.addEventListener('pointercancel',releaseLook);
 // Mouse look uses pointer lock where supported; drag fallback for touchpads and trackpads.
 let mouseDown=false,mouseX=0;
 renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&state.mode==='playing'){mouseDown=true;mouseX=e.clientX}});
 addEventListener('pointerup',()=>mouseDown=false);
-addEventListener('pointermove',e=>{if(mouseDown&&e.pointerType==='mouse'){state.yaw-=(e.clientX-mouseX)*.006;mouseX=e.clientX}});
+addEventListener('pointermove',e=>{if(mouseDown&&e.pointerType==='mouse'){state.yaw-=(e.clientX-mouseX)*.009;mouseX=e.clientX}});
 renderer.domElement.addEventListener('click',()=>{if(state.mode==='playing'&&innerWidth>760&&renderer.domElement.requestPointerLock&&!document.pointerLockElement)renderer.domElement.requestPointerLock()});
-document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement)state.yaw-=e.movementX*.0028});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement)state.yaw-=e.movementX*.0048});
 
 function collides(x,z){
- if(x<-17.3||x>17.3||z>18.3||z<-40.1)return true;
+ if(x<-29.2||x>29.2||z>34.2||z<-64.1)return true;
  for(const c of colliders){const dx=x-c.x,dz=z-c.z;if(dx*dx+dz*dz<c.r*c.r)return true}
  for(const e of enemies){const dx=x-e.position.x,dz=z-e.position.z;if(dx*dx+dz*dz<.72*.72)return true}
- if(state.fuses<3&&Math.abs(z+39)<.9&&Math.abs(x)<4.2)return true;
+ if(state.fuses<3&&Math.abs(z+63)<.9&&Math.abs(x)<4.2)return true;
  return false;
 }
 function movePlayer(dx,dz){
@@ -315,30 +330,30 @@ function tick(){
    const dx=player.position.x-e.position.x,dz=player.position.z-e.position.z,d=Math.hypot(dx,dz);nearest=Math.min(nearest,d);
    if(d<20){const speed=e.userData.speed*(d<6?1.18:1);e.position.x+=(dx/(d||1))*speed*dt;e.position.z+=(dz/(d||1))*speed*dt;e.rotation.y=Math.atan2(dx,dz)}
    else{e.position.x+=Math.sin(t*.45+e.userData.phase)*.12*dt;e.position.z+=Math.cos(t*.35+e.userData.phase)*.1*dt}
-   e.position.x=THREE.MathUtils.clamp(e.position.x,-17,17);e.position.z=THREE.MathUtils.clamp(e.position.z,-38,18);
+   e.position.x=THREE.MathUtils.clamp(e.position.x,-28,28);e.position.z=THREE.MathUtils.clamp(e.position.z,-62,33);
    e.position.y=.025*Math.sin(t*2+e.userData.phase);
    if(d<1.12){finish(false);break}
   }
   updateAudioThreat(nearest);
   $('status').textContent=nearest<7?'خطر نزدیک است':(state.fuses===3?'به خروج برو':'جست‌وجو');
-  if(state.fuses===3&&player.position.z<-38.2&&Math.abs(player.position.x)<4.1)finish(true);
+  if(state.fuses===3&&player.position.z<-62.2&&Math.abs(player.position.x)<4.1)finish(true);
  }
  // Camera smoothing, follow distance and a slight shoulder offset.
  const target=new THREE.Vector3(player.position.x,1.35,player.position.z);
  const distance=6.3;
  const desired=new THREE.Vector3(
-  THREE.MathUtils.clamp(target.x+Math.sin(state.yaw)*distance,-17.4,17.4),
+  THREE.MathUtils.clamp(target.x+Math.sin(state.yaw)*distance,-29.4,29.4),
   target.y+3.0+state.pitch*3,
-  THREE.MathUtils.clamp(target.z+Math.cos(state.yaw)*distance,-38.5,18.5)
+  THREE.MathUtils.clamp(target.z+Math.cos(state.yaw)*distance,-63.5,35)
  );
  camera.position.lerp(desired,1-Math.exp(-7*dt));
  camera.lookAt(target.x,target.y+.25,target.z);
  if(state.shake&&state.mode==='playing'){camera.position.x+=(Math.random()-.5)*.018;camera.position.y+=(Math.random()-.5)*.018}
- playerLamp.intensity=state.flashOn?(2.5+.08*Math.sin(t*8)):0;
+ playerLamp.intensity=state.flashOn?(3.6+.12*Math.sin(t*8)):0;
  renderer.render(scene,camera);
 }
 requestAnimationFrame(tick);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(innerWidth,innerHeight)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.mode==='playing')pauseGame()});
 // Read-only test state for automated smoke checks; no privileged gameplay controls.
 Object.defineProperty(window,'__MABESHER_TEST__',{value:Object.freeze({getState:()=>Object.freeze({mode:state.mode,fuses:state.fuses,player:{x:player.position.x,z:player.position.z},enemyCount:enemies.length,pickupsRemaining:pickups.filter(p=>p.visible).length})}),writable:false});
