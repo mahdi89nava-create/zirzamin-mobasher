@@ -18,70 +18,11 @@
 <div id="objective" class="glass">سه وسیله گمشده را پیدا کن و به دفتر برگردان.</div><div id="toast" class="glass"></div><div id="prompt" class="glass">E · تعامل</div><button id="pause">Ⅱ</button>
 <div id="mobile"><button data-k="w">▲</button><button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button><button data-k="shift">دویدن</button></div><div id="look"></div><div id="actionsMobile"><button id="talkTouch">تعامل<br>E</button><button id="runTouch">بدو</button></div>
 <div id="screen"><section class="panel" id="panel"><div class="eyebrow">MABESHER SCHOOL · AFTER HOURS</div><h1>زیرزمین مبشر</h1><h2>شیفت آخر شب شروع شد...</h2><p>مدرسه بعد از تعطیلی دیگر شبیه مدرسه نیست! سه وسیله عجیب‌وغریب در بخش‌های مختلف گم شده‌اند. از زیرزمین تا طبقه اول بگرد، با کارکنان مدرسه حرف بزن و قبل از اینکه آقای ابویی متوجه خرابکاری‌ها شود، مأموریت را تمام کن!</p><div class="sectiongrid"><div><b>۳ طبقه</b>زیرزمین، همکف، اول</div><div><b>۳ شخصیت</b>با رفتار متفاوت</div><div><b>مأموریت کمدی</b>رازهای مدرسه</div></div><div class="actions"><button id="start">شروع ماجراجویی</button><button class="secondary" id="sound">صدا: روشن</button></div><div class="tiny">WASD حرکت · ماوس چرخش دوربین · Shift دویدن · E تعامل · گوشی را افقی نگه دار</div></section></div>
-<script>
-window.__threeReady=false;window.__earlyStarted=false;
-(function(){
- const btn=document.getElementById('start');
- btn.addEventListener('click',function(){
-  if(window.__threeReady||window.__earlyStarted)return;
-  window.__earlyStarted=true;
-  const root=document.getElementById('game'),screen=document.getElementById('screen');
-  root.innerHTML='<canvas id="earlyCanvas" style="width:100%;height:100%;display:block;background:#101923"></canvas>';
-  screen.style.display='none';
-  document.getElementById('hud').style.display='flex';
-  document.getElementById('objective').style.display='block';
-  document.getElementById('pause').style.display='block';
-  const cv=document.getElementById('earlyCanvas'),ctx=cv.getContext('2d');
-  if(!ctx){document.getElementById('panel').textContent='مرورگر امکان اجرای بازی را نمی‌دهد.';screen.style.display='grid';return;}
-  const keys={},floors=['زیرزمین','همکف','طبقه اول'];
-  let floor=0,x=0,y=0,got=0,last=0,toastUntil=0,paused=false;
-  const items=[{x:-8,y:5,f:0,n:'دفتر حضور و غیاب',c:'#f0c66c',ok:false},{x:8,y:-5,f:1,n:'کلید طلایی',c:'#7dd8f4',ok:false},{x:-7,y:-7,f:2,n:'ماگ گمشده',c:'#e6a1bf',ok:false}];
-  const people=[{x:-6,y:-3,n:'آقای ابویی',c:'#b24f4f',chase:true},{x:7,y:4,n:'آقای جوادیان',c:'#54849a'},{x:0,y:-8,n:'آقای رضایی‌فر',c:'#9a875e'}];
-  let toast='با کلیدهای WASD حرکت کن؛ نزدیک پله‌ها E بزن.',done=false;
-  function resize(){cv.width=Math.max(1,innerWidth*devicePixelRatio);cv.height=Math.max(1,innerHeight*devicePixelRatio)}
-  addEventListener('resize',resize);resize();
-  function say(s){toast=s;toastUntil=performance.now()+2400}
-  function interact(){
-   if(Math.abs(x-13)<3&&Math.abs(y)<4){floor=(floor+1)%3;x=0;y=0;say('به '+floors[floor]+' رسیدی.');document.getElementById('floorName').textContent=floors[floor];return}
-   const item=items.find(a=>a.f===floor&&!a.ok&&Math.hypot(x-a.x,y-a.y)<2.2);
-   if(item){item.ok=true;got++;document.getElementById('count').textContent=got+' / ۳';say(item.n+' پیدا شد!');if(got===3)say('هر سه وسیله را پیدا کردی؛ برگرد به پله‌ها!');return}
-   const p=people.find(a=>Math.hypot(x-a.x,y-a.y)<3);
-   if(p){say(p.n+': '+(p.chase?'«اینجا چیکار می‌کنی؟ وایسا ببینم!»':'«من چیزی ندیدم... اصلاً اینجا نبودم.»'));return}
-   if(got===3&&floor===1&&Math.hypot(x,y)<3){done=true;say('مأموریت کامل شد! حتی ماگ هم برگشت.');}
-   else say('چیزی برای تعامل نزدیکت نیست.');
-  }
-  addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==='e')interact();if(k==='escape')paused=!paused});
-  addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-  document.querySelectorAll('#mobile [data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointercancel','lostpointercapture'].forEach(v=>b.addEventListener(v,()=>keys[k]=false))});
-  document.getElementById('talkTouch').onclick=interact;
-  document.getElementById('pause').onclick=()=>{paused=!paused;say(paused?'بازی متوقف شد.':'ادامه بده!')};
-  function draw(t){
-   const w=cv.width,h=cv.height,scale=Math.min(w/38,h/28),cx=w/2,cy=h/2;
-   ctx.clearRect(0,0,w,h);ctx.fillStyle=floor===0?'#222b32':floor===1?'#303a40':'#343b4b';ctx.fillRect(0,0,w,h);
-   ctx.strokeStyle='#87939a';ctx.lineWidth=scale*.35;ctx.strokeRect(cx-17*scale,cy-12*scale,34*scale,24*scale);
-   ctx.strokeStyle='#687782';ctx.lineWidth=scale*.15;
-   for(let gx=-15;gx<=15;gx+=3){ctx.beginPath();ctx.moveTo(cx+gx*scale,cy-12*scale);ctx.lineTo(cx+gx*scale,cy+12*scale);ctx.stroke()}
-   for(let gy=-10;gy<=10;gy+=3){ctx.beginPath();ctx.moveTo(cx-17*scale,cy+gy*scale);ctx.lineTo(cx+17*scale,cy+gy*scale);ctx.stroke()}
-   function dot(px,py,r,color,label){const sx=cx+(px-x)*scale,sy=cy+(py-y)*scale;ctx.fillStyle=color;ctx.beginPath();ctx.arc(sx,sy,r*scale,0,Math.PI*2);ctx.fill();ctx.font=(12*devicePixelRatio)+'px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(label,sx,sy-1.5*scale)}
-   dot(13,0,1.2,'#d7c18b','پله‌ها · E');
-   items.filter(a=>a.f===floor&&!a.ok).forEach(a=>dot(a.x,a.y,.65,a.c,'★'));
-   people.forEach((p,i)=>{if(i===0&&floor!==0)return;dot(p.x+(p.chase?Math.sin(t/500)*.5:0),p.y,.8,p.c,p.n)});
-   dot(x,y,.65,'#eaf4ff','شما');
-   ctx.fillStyle='#ffffff18';ctx.fillRect(14,14,280,42);ctx.fillStyle='#fff';ctx.font='16px sans-serif';ctx.textAlign='left';ctx.fillText('MABESHER · '+floors[floor],26,41);
-   if(performance.now()<toastUntil||paused||done){ctx.fillStyle='#07111ddd';ctx.fillRect(w*.18,h*.78,w*.64,52);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='15px sans-serif';ctx.fillText(paused?'بازی متوقف است':toast,cx,h*.78+32)}
-  }
-  function loop(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;
-   if(!paused&&!done){let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),l=Math.hypot(dx,dy)||1;x=Math.max(-15,Math.min(15,x+dx/l*dt*6));y=Math.max(-10,Math.min(10,y+dy/l*6));
-    const ab=people[0];if(floor===0&&Math.hypot(x-ab.x,y-ab.y)<8){ab.x+=(x>ab.x?-1:1)*dt*1.1;ab.y+=(y>ab.y?-1:1)*dt*1.1;if(Math.hypot(x-ab.x,y-ab.y)<1.2){x=-12;y=9;say('آقای ابویی گیرت انداخت! دوباره فرار کن!')}}
-   }draw(t);requestAnimationFrame(loop)}
-  requestAnimationFrame(loop);
- });
-})();
-</script>
+
 <script type="module">
 const $=id=>document.getElementById(id);
 let earlyStartRequested=false;
-$('start').addEventListener('click',()=>{earlyStartRequested=true;});
+$('start').addEventListener('click',()=>{earlyStartRequested=true;$('start').textContent='در حال بارگذاری محیط سه‌بعدی...';$('start').disabled=true;});
 let THREE=null;
 try{THREE=await import('./three.module.js')}catch(e){console.error('LOCAL THREE.JS LOAD FAILED:',e)}
 if(THREE)window.__threeReady=true;
@@ -132,7 +73,7 @@ function update(dt,t){if(!started||paused)return;const fwd=(keys.w||keys.arrowup
  const target=new THREE.Vector3(player.position.x+Math.sin(yaw)*-7,player.position.y+4.1,player.position.z+Math.cos(yaw)*7);camera.position.lerp(target,.12);camera.lookAt(player.position.x,player.position.y+1.35,player.position.z);
 }
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;update(dt,t);items.forEach((it,i)=>{if(it.visible){it.rotation.y=t*1.2;it.position.y=floors[it.userData.floor].y+.85+Math.sin(t*2+i)*.12}});npcs.forEach(n=>{const t2=clock.elapsedTime+n.userData.phase;n.userData.armL.rotation.x=Math.sin(t2*2)*.08;n.userData.armR.rotation.x=-Math.sin(t2*2)*.08});renderer.render(scene,camera)}
-function start(){if(window.__earlyStarted)return;try{if(!scene)init();started=true;paused=false;$('screen').style.display='none';$('hud').style.display='flex';$('objective').style.display='block';$('pause').style.display='block';$('floorName').textContent=floors[activeFloor].name}catch(err){console.error('3D START FAILED:',err);startFallback(err)}} 
+function start(){try{if(!scene)init();started=true;paused=false;$('screen').style.display='none';$('hud').style.display='flex';$('objective').style.display='block';$('pause').style.display='block';$('floorName').textContent=floors[activeFloor].name}catch(err){console.error('3D START FAILED:',err);startFallback(err)}} 
 let fallback=null;
 function startFallback(err){
  started=true;paused=false;
