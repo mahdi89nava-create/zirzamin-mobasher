@@ -62,9 +62,14 @@ h1{font-size:clamp(34px,8vw,58px);line-height:1.2;margin:9px 0 13px;color:#e1c38
  </section>
 </div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
 const $ = (id)=>document.getElementById(id);
+let THREE;
+try {
+ THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+} catch (error) {
+ $('panel').innerHTML='<div class="eyebrow">MABESHER · LOAD ERROR</div><h2>کتابخانه سه‌بعدی بارگذاری نشد</h2><p>اتصال به منبع Three.js برقرار نشد. اینترنت را بررسی کن، صفحه را دوباره بارگذاری کن یا با مرورگر دیگری امتحان کن.</p><p style="direction:ltr;font-size:11px;color:#d9a18c">'+String(error?.message||error).replace(/[<>]/g,'')+'</p>';
+ throw error;
+}
 const state={mode:'menu',fuses:0,flashOn:true,battery:100,stamina:100,muted:false,shake:false,elapsed:0,stepTimer:0,toastTimer:0,keys:Object.create(null),yaw:0,pitch:0};
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x080e13);
@@ -153,8 +158,6 @@ solidRects.push({x:-21,z:-30,w:1,d:17},{x:21,z:-30,w:1,d:17},{x:-21,z:8,w:1,d:15
 for(let z=-58;z<=30;z+=8)box(scene,0,5.05,z,61,.22,.35,mats.metal,{cast:false});
 function sign(x,y,z,label,rot){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#18232a';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#c9a66c';ctx.lineWidth=7;ctx.strokeRect(5,5,502,118);ctx.fillStyle='#ead8b4';ctx.font='bold 48px Tahoma';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,256,65);const tex=new THREE.CanvasTexture(c);const m=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.8),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));m.position.set(x,y,z);m.rotation.y=rot;scene.add(m)}
 sign(-30,3.1,-28,'انبار تاسیسات',Math.PI/2);sign(30,3.1,9,'کلاس های قدیمی',-Math.PI/2);sign(0,3.1,-62.2,'خروج اضطراری',0);
-// Aboui is the largest pursuer; Javadian and Rezaei-Far are smaller.
-enemies.forEach((e,i)=>{const scale=i===0?1.48:.82;e.scale.setScalar(scale);const names=['آقای ابویی','آقای جوادیان','آقای رضایی‌فر'];const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='rgba(8,12,16,.9)';ctx.fillRect(0,0,512,128);ctx.strokeStyle=i===0?'#c16b52':'#9b9b91';ctx.lineWidth=5;ctx.strokeRect(4,4,504,120);ctx.fillStyle='#f0e2c7';ctx.font='bold 42px Tahoma';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(names[i],256,65);const tex=new THREE.CanvasTexture(c);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(2.5,.62,1);sprite.position.y=3.15*scale;e.add(sprite);e.userData.speed=i===0?1.12:1.42});
 for(const [x,z] of [[-27,-45],[27,-5],[-27,20],[27,-52]]){addLight(0xb44a35,.65,12,x,3.6,z);box(scene,x,4.2,z,.55,.18,.22,mats.red,{cast:false})}
 
 // Player model
@@ -188,6 +191,9 @@ for(const [x,z,tint] of [[-25,0,0x51474a],[25,-32,0x55515b],[-5,-58,0x51413e]]){
  g.userData={speed:1.25,phase:Math.random()*6};
  enemies.push(g);
 }
+
+// Aboui is the largest pursuer; Javadian and Rezaei-Far are smaller.
+enemies.forEach((e,i)=>{const scale=i===0?1.48:.82;e.scale.setScalar(scale);const names=['آقای ابویی','آقای جوادیان','آقای رضایی‌فر'];const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='rgba(8,12,16,.9)';ctx.fillRect(0,0,512,128);ctx.strokeStyle=i===0?'#c16b52':'#9b9b91';ctx.lineWidth=5;ctx.strokeRect(4,4,504,120);ctx.fillStyle='#f0e2c7';ctx.font='bold 42px Tahoma';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(names[i],256,65);const tex=new THREE.CanvasTexture(c);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(2.5,.62,1);sprite.position.y=3.15*scale;e.add(sprite);e.userData.speed=i===0?1.12:1.42});
 
 // Audio is generated locally with Web Audio; no downloaded music or sound assets.
 let audio=null,master=null,ambience=null,noiseGain=null,heartbeatGain=null;
